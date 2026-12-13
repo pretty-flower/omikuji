@@ -1,9 +1,18 @@
 <!DOCTYPE html>
+<!-- updated: 2026-12-11 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>今日の花おみくじ | pretty flower</title>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-54CR9MBRTV"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-54CR9MBRTV');
+</script>
+<title>花屋さんが作った花占い | pretty flower</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
@@ -62,6 +71,11 @@ h1 { font-size: 22px; font-weight: 400; color: #2c2c2a; margin-bottom: 4px; }
 .advice-label { font-size: 10px; letter-spacing: .08em; color: #888780; margin-bottom: 4px; }
 .advice-text { font-size: 13px; color: #2c2c2a; line-height: 1.75; }
 .gift-card { background: #fffdf7; border: 1px solid #c8dba0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; text-align: center; }
+.tokusho { background: #f7e7bb; color: #64450e; }
+.grand-prize { background: #fff9ea; border-color: #c6a252; }
+.grand-prize .gift-title, .grand-prize .prize-expiry { color: #6b4a13; }
+.prize-date { display: block; margin-top: 8px; }
+.prize-expiry { display: block; font-weight: 600; }
 .gift-title { font-size: 13px; font-weight: 500; color: #3B6D11; margin-bottom: 4px; }
 .gift-body { font-size: 12px; color: #5f5e5a; line-height: 1.75; }
 .pretty-card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; }
@@ -73,13 +87,16 @@ h1 { font-size: 22px; font-weight: 400; color: #2c2c2a; margin-bottom: 4px; }
 button { font-size: 13px; padding: 9px 18px; border: 0.5px solid #b4b2a9; background: transparent; border-radius: 8px; cursor: pointer; color: #2c2c2a; font-family: inherit; transition: background .15s; }
 button:hover { background: #f1efe8; }
 .footer { text-align: center; font-size: 10px; color: #b4b2a9; letter-spacing: .05em; }
+.limit-card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 1.5rem 1.25rem; text-align: center; margin-bottom: 1rem; }
+.limit-title { font-size: 16px; font-weight: 500; color: #2c2c2a; margin-bottom: 8px; }
+.limit-body { font-size: 13px; color: #5f5e5a; line-height: 1.8; }
 </style>
 </head>
 <body>
 <div class="container">
   <div class="header">
     <p class="shop-name">pretty flower</p>
-    <h1>今日の花おみくじ</h1>
+    <h1>花屋さんが作った花占い</h1>
     <p class="date-str" id="dateStr"></p>
   </div>
   <div class="sekki-bar">
@@ -95,6 +112,11 @@ button:hover { background: #f1efe8; }
     </svg>
   </div>
   <p class="hint" id="hint">タップして今日の花を引く</p>
+  <p id="countHint" style="text-align:center;font-size:11px;color:#b4b2a9;margin-bottom:1rem;"></p>
+  <div id="limitCard" class="limit-card" style="display:none;">
+    <div class="limit-title">🌸 今日の占いはここまで</div>
+    <div class="limit-body">今日は2回引きましたね。<br>また明日、花があなたを待っています。<br><br><small style="color:#888780;">明日になるとリセットされます</small></div>
+  </div>
   <div class="result" id="result">
     <div class="card">
       <div class="flower-row">
@@ -113,7 +135,23 @@ button:hover { background: #f1efe8; }
     </div>
     <div id="giftCard" class="gift-card" style="display:none;">
       <div class="gift-title">🎁 大吉おめでとうございます！</div>
-      <div class="gift-body">pretty flower アトリエショップにて<br>お任せお花 1本プレゼント🌸<br><small style="color:#888780;font-size:11px;">この画面をお店でご提示ください</small></div>
+      <div class="gift-body">
+        pretty flower アトリエショップにて<br>
+        <strong style="font-size:14px;">お任せお花 1本プレゼント🌸</strong><br>
+        <span id="giftDate" style="display:block;margin:8px 0 4px;font-size:12px;color:#5f5e5a;"></span>
+        <span id="giftExpiry" style="display:block;font-size:12px;color:#3B6D11;font-weight:500;"></span>
+        <span style="display:block;margin-top:6px;font-size:11px;color:#888780;">1日10本限定 · この画面をお店でご提示ください</span>
+      </div>
+    </div>
+    <div id="grandPrizeCard" class="gift-card grand-prize" hidden>
+      <div class="gift-title">🎉 特賞おめでとうございます！</div>
+      <div class="gift-body">
+        <strong>気まぐれブーケ（ミニブーケ）をおひとつプレゼント</strong><br>
+        1日1名さま・先着 · この画面をお店でご提示ください<br>
+        お引き換えは1月8日から（お店の営業日）
+        <span id="prizeDate" class="prize-date"></span>
+        <span id="prizeExpiry" class="prize-expiry"></span>
+      </div>
     </div>
     <div class="pretty-card">
       <div class="pretty-title">🌸 pretty flower</div>
@@ -121,7 +159,7 @@ button:hover { background: #f1efe8; }
       <a class="pretty-link" href="https://pretty-flower.github.io/shop/" target="_blank">アトリエについて →</a>
     </div>
     <div class="btn-row">
-      <button onclick="reset()">もう一度引く</button>
+      <button id="retryBtn" onclick="reset()">もう一度引く</button>
       <button id="copyBtn" onclick="copyResult()">結果をコピー</button>
     </div>
   </div>
@@ -281,122 +319,122 @@ var sekki=[
    flowers_list:["narcissus","wax_flower"],
    msg_season:"小寒から大寒へ。一年で最も寒いこの時期、凛とした空気の中にかすかな春の予感が宿っています。",
    advice_season:"白い花を一輪、窓辺に飾ると、冬の光がやわらかく見えます。",
-   pretty_season:"冬にこそ花のある暮らしを。pretty flowerでは季節の旬花をご提案しています。"},
+   pretty_season:"帰り道に一輪、手に取ってみて。寒い季節の花は長持ちするので、忙しい方にもぴったりです。"},
   {m:1,d:20,name:"大寒", icon:"🌨️",flowers:"水仙・スノードロップ・チューリップ（球根）",
    flowers_list:["narcissus","wax_flower"],
    msg_season:"大寒の頃。冬の底にいるからこそ見える景色があります。じっと耐える芯の強さが、あなたの力です。",
    advice_season:"寒い季節は花の持ちがよくなります。水仙の香りで部屋に春を先取りして。",
-   pretty_season:"凛と咲く冬の花は、pretty flowerのお気に入りの季節の一つ。ぜひのぞいてみてください。"},
+   pretty_season:"厳しい寒さの中でこそ、花の温かみが際立ちます。帰宅後に一輪飾るだけで、家がやわらかくなります。"},
   {m:2,d:4, name:"立春", icon:"🌱", flowers:"ミモザ・スイートピー・チューリップ",
    flowers_list:["mimosa","sweetpea","tulip"],
    msg_season:"立春から雨水へ。暦の上では春。大地がそっと息を吹き返すこの頃、あなたの心にも新しい芽が出ています。",
    advice_season:"ミモザの黄色は春の光そのもの。小さな枝一本でも、部屋の空気が変わります。",
-   pretty_season:"春一番の旬花たちが入荷する頃。pretty flowerでは立春の花をご用意しています。"},
+   pretty_season:"春の花を職場やデスクに一輪。周りの人の気持ちも明るくなります。贈り物にもぴったりの季節です。"},
   {m:2,d:19,name:"雨水", icon:"🌧️",flowers:"ラナンキュラス・アネモネ・スイートピー",
    flowers_list:["ranunculus","anemone","sweetpea"],
    msg_season:"雨水の頃。雪がとけて雨になり、大地がうるおい始めます。やわらかなものが、静かに世界を変えていきます。",
    advice_season:"春の花は色が豊か。ラナンキュラスを一輪、食卓に飾るだけで食事が華やぎます。",
-   pretty_season:"春の花が続々と並ぶ季節。pretty flowerのInstagramでも旬の花をご紹介中です。"},
+   pretty_season:"雨の日こそ花屋に寄ってみて。春の花が揃っていて、選ぶだけで気持ちが上がります。"},
   {m:3,d:6, name:"啓蟄", icon:"🌿", flowers:"桜・菜の花・ムスカリ",
    flowers_list:["sakura","sweetpea"],
    msg_season:"啓蟄から春分へ。虫たちが土から目覚めるこの頃、自然の力強さがあなたの背中をそっと押してくれます。",
    advice_season:"桜の一枝を花瓶に。春の訪れをいち早く部屋の中へ。",
-   pretty_season:"pretty flowerでは春らしいアレンジをご提案しています。旬の花と一緒に春を感じて。"},
+   pretty_season:"会社帰りに旬の花を一本。春の空気を一緒に持ち帰るような感覚で飾ってみてください。"},
   {m:3,d:21,name:"春分", icon:"🌸", flowers:"桜・チューリップ・ストック",
    flowers_list:["sakura","tulip","sweetpea"],
    msg_season:"春分の頃。昼と夜の長さが等しくなり、季節がちょうど折り返します。バランスを整えることが、この時期の鍵です。",
    advice_season:"春分の今日、大切な人に花を贈ってみませんか。言葉より先に気持ちが届きます。",
-   pretty_season:"お花でご挨拶を。pretty flowerでは贈り物のご相談もお受けしています。"},
+   pretty_season:"春分は贈り物の季節。大切な人への気持ちを、言葉より先に花で届けてみませんか。"},
   {m:4,d:5, name:"清明", icon:"🌷", flowers:"チューリップ・スカビオサ・ライラック",
    flowers_list:["tulip","scabiosa","sweetpea"],
    msg_season:"清明の頃。万物が清らかに輝き、空気がいちばん澄んでいる季節です。今のあなたにも、その透明感が宿っています。",
    advice_season:"チューリップは茎が曲がりやすいので、水を少なめにして涼しい場所に飾って。",
-   pretty_season:"春の花が一番充実する季節。pretty flowerで、お気に入りの花を見つけてください。"},
+   pretty_season:"春の花が一番充実する頃。週末に花屋をのぞいてみて。きっとお気に入りが見つかります。"},
   {m:4,d:20,name:"穀雨", icon:"🌦️",flowers:"ライラック・アイリス・芍薬",
    flowers_list:["iris","peony","scabiosa"],
    msg_season:"穀雨から立夏へ。春の雨が大地をうるおすこの頃、花の香りが雨とともにいっそう広がります。",
    advice_season:"芍薬は蕾のうちに買って、ゆっくり開くのを楽しんで。日ごとに表情が変わります。",
-   pretty_season:"美しい春の花が揃う頃。pretty flowerで、季節の花と向き合ってみませんか。"},
+   pretty_season:"雨の多い頃は室内の花が映えます。少し大ぶりの花を飾って、部屋を春らしく整えてみて。"},
   {m:5,d:6, name:"立夏", icon:"☀️", flowers:"芍薬・バラ・スカビオサ",
    flowers_list:["peony","rose","scabiosa"],
    msg_season:"立夏の頃。夏の始まりを告げる風が吹き、緑がまぶしくなってきました。五感が開く季節です。",
    advice_season:"白やグリーンの花を選ぶと、初夏の清々しさが室内にも広がります。",
-   pretty_season:"pretty flowerでは初夏の旬花を取り入れたアレンジをご提案しています。"},
+   pretty_season:"初夏は白やグリーンの花が部屋を清々しくしてくれます。会社帰りに一枝、手に取ってみて。"},
   {m:5,d:21,name:"小満", icon:"🌿", flowers:"バラ・クレマチス・ジャスミン",
    flowers_list:["rose","peony"],
    msg_season:"小満から芒種へ。草木が勢いよく育ちあふれるこの頃、あなたの中の何かも静かに満ちてきています。",
    advice_season:"バラの香りは心を落ち着かせる力があります。香りのよい品種を一輪、寝室に。",
-   pretty_season:"バラが美しい季節。pretty flowerでは贈り物のアレンジも承っています。"},
+   pretty_season:"今月は大切な人に花を贈るのにいい時期。バラの香りは気持ちをそっと伝えてくれます。"},
   {m:6,d:6, name:"芒種", icon:"🌧️",flowers:"あじさい・スカビオサ・ラナンキュラス",
    flowers_list:["hydrangea","scabiosa","ranunculus"],
    msg_season:"芒種から夏至へ。梅雨の季節に入るこの頃、しっとりとした空気の中に花の香りが満ちています。雨の日の花は格別です。",
    advice_season:"あじさいは水揚げが命。切り花は斜めに切り直してたっぷりの水に。毎日替えるとより長持ち。",
-   pretty_season:"梅雨のお花を楽しみましょう。pretty flowerでは旬のあじさいを取り入れたアレンジをご提案しています。"},
+   pretty_season:"梅雨の時期は室内に花を取り入れて。涼しげな青や紫の花を飾ると、雨の日も気持ちが整います。"},
   {m:6,d:21,name:"夏至", icon:"🌞", flowers:"あじさい・ヒメヒマワリ・デルフィニウム",
    flowers_list:["hydrangea","scabiosa"],
    msg_season:"夏至から小暑へ。昼が最も長いこの頃、光があふれる季節の真っただ中にいます。長い一日を、花とともに丁寧に。",
    advice_season:"涼しげな青や紫の花を選ぶと、夏至の長い一日が少し涼しく感じられます。",
-   pretty_season:"夏の色の花たちが揃う頃。pretty flowerのInstagramで旬花情報をチェックしてみてください。"},
+   pretty_season:"会社帰りに涼しげなグリーンを一枝。夏の部屋がぐっと変わります。青や紫の花も涼感があっておすすめ。"},
   {m:7,d:7, name:"小暑", icon:"🌻", flowers:"ひまわり・リモニウム・グラジオラス",
    flowers_list:["sunflower","cosmos"],
    msg_season:"小暑から大暑へ。梅雨が明け、本格的な夏の始まりです。太陽のように、今日も明るくまっすぐに。",
    advice_season:"夏の花は水の管理が大切。朝早いうちに水を替え、涼しい場所に飾って長持ちさせて。",
-   pretty_season:"夏の花は元気をくれます。pretty flowerでは夏の旬花を取り入れたアレンジをどうぞ。"},
+   pretty_season:"夏は花の消耗が早いので、少量をこまめに買うのがコツ。帰り道に一本、気軽に手に取ってみて。"},
   {m:7,d:23,name:"大暑", icon:"🔥", flowers:"ひまわり・トルコキキョウ・スターチス",
    flowers_list:["sunflower","lisianthus"],
    msg_season:"大暑の頃。一年でいちばん暑いこの時期、暑さを味方にして自分のエネルギーを使い切りましょう。",
    advice_season:"トルコキキョウは夏の花の中でも特に長持ち。暑い季節の頼もしい存在です。",
-   pretty_season:"pretty flowerでは夏のお花も丁寧にセレクトしてお届けしています。"},
+   pretty_season:"暑い夏こそ、玄関やリビングに涼しい色の花を。視覚的な涼で、過ごしやすさが変わります。"},
   {m:8,d:7, name:"立秋", icon:"🍃", flowers:"ケイトウ・リンドウ・コスモス",
    flowers_list:["cosmos","lisianthus","dahlia"],
    msg_season:"立秋から処暑へ。暦の上では秋。朝晩に少しずつ涼しさを感じ始め、季節がそっと動き始めています。",
    advice_season:"秋色の花をひとつ取り入れると、季節の変わり目を体で感じられます。",
-   pretty_season:"秋の花たちが少しずつ入荷する頃。pretty flowerで、秋一番の花と出会ってください。"},
+   pretty_season:"秋の始まりに花を一輪。暮らしに季節を取り込むと、毎日が少し豊かになります。"},
   {m:8,d:23,name:"処暑", icon:"🌾", flowers:"コスモス・リンドウ・ケイトウ",
    flowers_list:["cosmos","dahlia"],
    msg_season:"処暑の頃。暑さが和らぎ始め、ほっと一息つける時期です。花を飾って、季節の変わり目をゆっくり感じて。",
    advice_season:"コスモスは長さを変えてバラバラに飾るほうが、野の花らしさが出ます。",
-   pretty_season:"秋の風情を花で楽しみましょう。pretty flowerでは季節の旬花をご提案しています。"},
+   pretty_season:"涼しくなってきたら花の持ちもよくなります。今月から花のある暮らしを始めるのにぴったりの季節。"},
   {m:9,d:8, name:"白露", icon:"💧", flowers:"コスモス・ダリア・秋桜",
    flowers_list:["cosmos","dahlia","chrysanthemum"],
    msg_season:"白露から秋分へ。草に白い露が宿るこの頃、秋の空気が澄んでいきます。心も一緒に、すっきりと整う時期です。",
    advice_season:"朝露のように繊細なコスモスは、シンプルな器に一輪が似合います。",
-   pretty_season:"秋の花が出揃う季節。pretty flowerでは、秋らしいアレンジをご用意しています。"},
+   pretty_season:"秋の花は色が深くて美しい。今月は濃い色の花を一本、部屋に迎えてみて。"},
   {m:9,d:23,name:"秋分", icon:"🍁", flowers:"ダリア・菊・リンドウ",
    flowers_list:["dahlia","chrysanthemum"],
    msg_season:"秋分の頃。昼と夜が等しくなり、秋がちょうど折り返します。立ち止まって、自分を整えるのにいい時期です。",
    advice_season:"深みのある色のダリアは、秋の光をいっそう美しく見せてくれます。",
-   pretty_season:"秋分の頃の花は、色が深く豊か。pretty flowerで秋の花を楽しんでみませんか。"},
+   pretty_season:"秋分を過ぎると花が長持ちするようになります。この頃から花のある暮らしを習慣にしてみて。"},
   {m:10,d:8, name:"寒露", icon:"🍂", flowers:"菊・ダリア・秋バラ",
    flowers_list:["chrysanthemum","dahlia","rose"],
    msg_season:"寒露から霜降へ。冷たい露が草に宿るこの頃、秋の香りがいっそう深まります。バラの香りも春より濃くなる季節です。",
    advice_season:"秋バラは春より香りが深くなります。一輪を枕元に、眠る前に深呼吸を。",
-   pretty_season:"秋のバラを楽しむ季節。pretty flowerでは旬のバラも取り入れたアレンジをご提案しています。"},
+   pretty_season:"秋バラは春より香りが深い季節。帰り道に一本手に取って、香りを部屋に持ち帰ってみて。"},
   {m:10,d:23,name:"霜降", icon:"🍁", flowers:"菊・コスモス・サフラン",
    flowers_list:["chrysanthemum","cosmos","dahlia"],
    msg_season:"霜降から立冬へ。霜が降り始めるこの頃、晩秋の花は凛として静かな力を持っています。",
    advice_season:"菊は長持ちする花の代表。茎を短く切って低い器に飾ると、安定してきれいです。",
-   pretty_season:"晩秋の花の美しさを。pretty flowerで、この季節ならではの花を見つけてください。"},
+   pretty_season:"晩秋は一本でも存在感のある花を選んで。部屋に凛とした空気をつくってくれます。"},
   {m:11,d:7, name:"立冬", icon:"❄️", flowers:"バラ・シクラメン・葉牡丹",
    flowers_list:["rose","cyclamen"],
    msg_season:"立冬の頃。冬の始まりを告げるこの時期、部屋に温かな花の色を取り込んで、寒さを迎え入れる準備を。",
    advice_season:"冬に赤やオレンジの花を飾ると、視覚的な温もりで部屋が変わります。",
-   pretty_season:"冬の花のある暮らしを、pretty flowerと一緒に。旬の花でご提案します。"},
+   pretty_season:"冬は暖色の花が部屋を温かくしてくれます。帰り道に赤やオレンジの花を一本、手に取ってみて。"},
   {m:11,d:22,name:"小雪", icon:"⛄", flowers:"シクラメン・ポインセチア・蝋梅",
    flowers_list:["cyclamen","wax_flower","narcissus"],
    msg_season:"小雪から大雪へ。雪がちらつき始めるこの頃、窓辺に花をひとつ置くだけで冬の景色がやわらかくなります。",
    advice_season:"シクラメンは過湿と直射日光が苦手。明るい窓辺で、風通しよく管理して。",
-   pretty_season:"冬こそ花が映える季節。pretty flowerでは冬の旬花をセレクトしてお届けしています。"},
+   pretty_season:"寒い季節は花持ちがよくなります。今月から花のある暮らしを始めるのにちょうどいい時期です。"},
   {m:12,d:7, name:"大雪", icon:"🌨️", flowers:"蝋梅・水仙・ポインセチア",
    flowers_list:["wax_flower","narcissus"],
    msg_season:"大雪から冬至へ。雪が積もり始めるこの頃、蝋梅の香りが冷えた空気の中でふっと温かく広がります。",
    advice_season:"蝋梅は香りを楽しむ花。玄関に飾ると、帰宅するたびに甘い香りで迎えてくれます。",
-   pretty_season:"年末の贈り物に花を。pretty flowerでは冬のギフトアレンジも承っています。"},
+   pretty_season:"年末のご挨拶に花を添えて。言葉より先に気持ちが伝わります。贈る相手を思いながら選んでみて。"},
   {m:12,d:22,name:"冬至", icon:"🕯️", flowers:"水仙・ヒヤシンス・アマリリス",
    flowers_list:["narcissus","hyacinth"],
    msg_season:"冬至から小寒へ。夜がいちばん長いこの頃を越えれば、少しずつ光が戻ってきます。花を灯りのそばに飾って。",
    advice_season:"ヒヤシンスの甘い香りは、長い冬の夜を温かく包んでくれます。球根ごと水栽培も素敵。",
-   pretty_season:"冬至の夜に花を。pretty flowerでは、暮れの季節に寄り添う花をご提案しています。"}
+   pretty_season:"一年の終わりに花を飾って、自分を労ってみて。香りのある花を選ぶと、冬の夜がやわらかくなります。"}
 ];
 
 // ========== 花データ（運勢・固有メッセージ） ==========
@@ -517,11 +555,41 @@ function weightedPick(sk){
 
 // ========== 描画・インタラクション ==========
 var drawn=false,cur=null,curSekki=null;
+var MAX_DRAWS = 2;
+var GRAND_PRIZE_CHANCE = 0.01;
+var GRAND_PRIZE_EXPIRY = new Date(2027, 0, 31);
+function formatGiftDate(d){
+  var weekdays=['日','月','火','水','木','金','土'];
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+weekdays[d.getDay()]+'）';
+}
+
+function getTodayKey(){ var d=new Date(); return 'omikuji_'+d.getFullYear()+'_'+(d.getMonth()+1)+'_'+d.getDate(); }
+function getDrawCount(){ try{ return parseInt(localStorage.getItem(getTodayKey())||'0'); }catch(e){ return 0; } }
+function incrementDrawCount(){ try{ localStorage.setItem(getTodayKey(), getDrawCount()+1); }catch(e){} }
+function updateCountHint(){
+  var count=getDrawCount(), remain=MAX_DRAWS-count;
+  var el=document.getElementById('countHint');
+  if(remain<=0){ el.textContent='今日の占いは終わりました 🌸'; }
+  else{ el.textContent='今日はあと'+remain+'回引けます'; }
+}
+function checkLimit(){
+  if(getDrawCount()>=MAX_DRAWS){
+    document.getElementById('flowerStage').style.cursor='default';
+    document.getElementById('hint').style.display='none';
+    document.getElementById('limitCard').style.display='block';
+    return true;
+  }
+  return false;
+}
 
 document.getElementById('flowerG').innerHTML=defaultFlower();
 
 function draw(){
   if(drawn)return;
+  if(checkLimit())return;
+  drawn=true;
+  var drawnAt=new Date();
+  incrementDrawCount();
   var stage=document.getElementById('flowerStage');
   var svg=document.getElementById('mainSvg');
   stage.classList.remove('idle');
@@ -529,7 +597,11 @@ function draw(){
   svg.style.transform='scale(0.65)';
   setTimeout(function(){
     var sk=getSekki();
+    var isGrandPrize=Math.random()<GRAND_PRIZE_CHANCE;
     cur=weightedPick(sk);
+    if(isGrandPrize){
+      cur=Object.assign({},cur,{luck:'特賞',cls:'tokusho'});
+    }
     curSekki=sk;
     document.getElementById('flowerG').innerHTML=flowerSVG(cur.type,80,80,58);
     svg.style.transform='';svg.style.transition='';
@@ -545,14 +617,32 @@ function draw(){
       document.getElementById('rMsg').textContent=sk.msg_season+' '+cur.msg;
       document.getElementById('rAdvice').textContent=cur.advice+' '+sk.advice_season;
       document.getElementById('rPretty').textContent=sk.pretty_season;
-      document.getElementById('giftCard').style.display=cur.cls==='daikichi'?'block':'none';
+      var isGift = cur.cls==='daikichi';
+      document.getElementById('giftCard').style.display=isGift?'block':'none';
+      if(isGift){
+        var expiry=new Date(drawnAt);
+        expiry.setDate(expiry.getDate()+7);
+        document.getElementById('giftDate').textContent='引いた日：'+formatGiftDate(drawnAt);
+        document.getElementById('giftExpiry').textContent='有効期限：'+formatGiftDate(expiry)+'まで';
+      }
+      document.getElementById('grandPrizeCard').hidden=!isGrandPrize;
+      if(isGrandPrize){
+        document.getElementById('prizeDate').textContent='引いた日：'+formatGiftDate(drawnAt);
+        document.getElementById('prizeExpiry').textContent='有効期限：'+formatGiftDate(GRAND_PRIZE_EXPIRY)+'まで';
+      }
       document.getElementById('result').className='result show';
-      drawn=true;
+      updateCountHint();
+      // もう一度引くボタンの表示制御
+      var remain=MAX_DRAWS-getDrawCount();
+      var retryBtn=document.getElementById('retryBtn');
+      if(remain<=0){ retryBtn.textContent='今日はここまで 🌸'; retryBtn.disabled=true; retryBtn.style.opacity='0.5'; }
+      else{ retryBtn.textContent='もう一度引く（あと'+remain+'回）'; retryBtn.disabled=false; retryBtn.style.opacity='1'; }
     },520);
   },150);
 }
 
 function reset(){
+  if(getDrawCount()>=MAX_DRAWS)return;
   drawn=false;cur=null;
   var stage=document.getElementById('flowerStage');
   stage.classList.remove('blooming');stage.classList.add('idle');
@@ -560,12 +650,13 @@ function reset(){
   document.getElementById('hint').style.display='block';
   document.getElementById('result').className='result';
   document.getElementById('giftCard').style.display='none';
+  document.getElementById('grandPrizeCard').hidden=true;
 }
 
 function copyResult(){
   if(!cur||!curSekki)return;
   var d=new Date();
-  var txt='🌿 今日の花おみくじ\n'+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+curSekki.name+'の頃）\n\nお花：'+cur.flower+'\n運勢：'+cur.luck+'\n\n'+curSekki.msg_season+'\n'+cur.msg+'\n\n'+cur.advice+'\n\n✦ pretty flower ✦\nhttps://pretty-flower.github.io/shop/';
+  var txt='🌸 花屋さんが作った花占い\n'+d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+curSekki.name+'の頃）\n\nお花：'+cur.flower+'\n運勢：'+cur.luck+'\n\n'+curSekki.msg_season+'\n'+cur.msg+'\n\n'+cur.advice+'\n\n✦ pretty flower ✦\nhttps://pretty-flower.github.io/shop/';
   navigator.clipboard.writeText(txt).then(function(){
     var b=document.getElementById('copyBtn');
     b.textContent='コピーしました ✓';
@@ -575,7 +666,10 @@ function copyResult(){
 
 // ========== 初期化 ==========
 var d=new Date(),s=getSekki();
-document.getElementById('dateStr').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+checkLimit();
+updateCountHint();
+var days=['日','月','火','水','木','金','土'];
+document.getElementById('dateStr').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+days[d.getDay()]+'）';
 document.getElementById('sekkiIcon').textContent=s.icon;
 document.getElementById('sekkiName').textContent=s.name;
 document.getElementById('sekkiFlowers').textContent='旬の花：'+s.flowers;
