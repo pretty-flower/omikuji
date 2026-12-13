@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- updated: 2026-08-08 -->
+<!-- updated: 2026-12-11 -->
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
@@ -71,6 +71,11 @@ h1 { font-size: 22px; font-weight: 400; color: #2c2c2a; margin-bottom: 4px; }
 .advice-label { font-size: 10px; letter-spacing: .08em; color: #888780; margin-bottom: 4px; }
 .advice-text { font-size: 13px; color: #2c2c2a; line-height: 1.75; }
 .gift-card { background: #fffdf7; border: 1px solid #c8dba0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; text-align: center; }
+.tokusho { background: #f7e7bb; color: #64450e; }
+.grand-prize { background: #fff9ea; border-color: #c6a252; }
+.grand-prize .gift-title, .grand-prize .prize-expiry { color: #6b4a13; }
+.prize-date { display: block; margin-top: 8px; }
+.prize-expiry { display: block; font-weight: 600; }
 .gift-title { font-size: 13px; font-weight: 500; color: #3B6D11; margin-bottom: 4px; }
 .gift-body { font-size: 12px; color: #5f5e5a; line-height: 1.75; }
 .pretty-card { background: #fff; border: 0.5px solid #d3d1c7; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 10px; }
@@ -110,7 +115,7 @@ button:hover { background: #f1efe8; }
   <p id="countHint" style="text-align:center;font-size:11px;color:#b4b2a9;margin-bottom:1rem;"></p>
   <div id="limitCard" class="limit-card" style="display:none;">
     <div class="limit-title">🌸 今日の占いはここまで</div>
-    <div class="limit-body">今日は3回引きましたね。<br>また明日、花があなたを待っています。<br><br><small style="color:#888780;">明日になるとリセットされます</small></div>
+    <div class="limit-body">今日は2回引きましたね。<br>また明日、花があなたを待っています。<br><br><small style="color:#888780;">明日になるとリセットされます</small></div>
   </div>
   <div class="result" id="result">
     <div class="card">
@@ -136,6 +141,16 @@ button:hover { background: #f1efe8; }
         <span id="giftDate" style="display:block;margin:8px 0 4px;font-size:12px;color:#5f5e5a;"></span>
         <span id="giftExpiry" style="display:block;font-size:12px;color:#3B6D11;font-weight:500;"></span>
         <span style="display:block;margin-top:6px;font-size:11px;color:#888780;">1日10本限定 · この画面をお店でご提示ください</span>
+      </div>
+    </div>
+    <div id="grandPrizeCard" class="gift-card grand-prize" hidden>
+      <div class="gift-title">🎉 特賞おめでとうございます！</div>
+      <div class="gift-body">
+        <strong>気まぐれブーケ（ミニブーケ）をおひとつプレゼント</strong><br>
+        1日1名さま・先着 · この画面をお店でご提示ください<br>
+        お引き換えは1月8日から（お店の営業日）
+        <span id="prizeDate" class="prize-date"></span>
+        <span id="prizeExpiry" class="prize-expiry"></span>
       </div>
     </div>
     <div class="pretty-card">
@@ -540,7 +555,13 @@ function weightedPick(sk){
 
 // ========== 描画・インタラクション ==========
 var drawn=false,cur=null,curSekki=null;
-var MAX_DRAWS = 3;
+var MAX_DRAWS = 2;
+var GRAND_PRIZE_CHANCE = 0.01;
+var GRAND_PRIZE_EXPIRY = new Date(2027, 0, 31);
+function formatGiftDate(d){
+  var weekdays=['日','月','火','水','木','金','土'];
+  return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+weekdays[d.getDay()]+'）';
+}
 
 function getTodayKey(){ var d=new Date(); return 'omikuji_'+d.getFullYear()+'_'+(d.getMonth()+1)+'_'+d.getDate(); }
 function getDrawCount(){ try{ return parseInt(localStorage.getItem(getTodayKey())||'0'); }catch(e){ return 0; } }
@@ -549,7 +570,6 @@ function updateCountHint(){
   var count=getDrawCount(), remain=MAX_DRAWS-count;
   var el=document.getElementById('countHint');
   if(remain<=0){ el.textContent='今日の占いは終わりました 🌸'; }
-  else if(remain===MAX_DRAWS){ el.textContent='今日はあと'+remain+'回引けます'; }
   else{ el.textContent='今日はあと'+remain+'回引けます'; }
 }
 function checkLimit(){
@@ -567,6 +587,9 @@ document.getElementById('flowerG').innerHTML=defaultFlower();
 function draw(){
   if(drawn)return;
   if(checkLimit())return;
+  drawn=true;
+  var drawnAt=new Date();
+  incrementDrawCount();
   var stage=document.getElementById('flowerStage');
   var svg=document.getElementById('mainSvg');
   stage.classList.remove('idle');
@@ -574,7 +597,11 @@ function draw(){
   svg.style.transform='scale(0.65)';
   setTimeout(function(){
     var sk=getSekki();
+    var isGrandPrize=Math.random()<GRAND_PRIZE_CHANCE;
     cur=weightedPick(sk);
+    if(isGrandPrize){
+      cur=Object.assign({},cur,{luck:'特賞',cls:'tokusho'});
+    }
     curSekki=sk;
     document.getElementById('flowerG').innerHTML=flowerSVG(cur.type,80,80,58);
     svg.style.transform='';svg.style.transition='';
@@ -593,22 +620,23 @@ function draw(){
       var isGift = cur.cls==='daikichi';
       document.getElementById('giftCard').style.display=isGift?'block':'none';
       if(isGift){
-        var now=new Date();
-        var expiry=new Date(now); expiry.setDate(expiry.getDate()+7);
-        var days=['日','月','火','水','木','金','土'];
-        var fmt=function(d){return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日（'+days[d.getDay()]+'）';};
-        document.getElementById('giftDate').textContent='引換日：'+fmt(now);
-        document.getElementById('giftExpiry').textContent='有効期限：'+fmt(expiry)+'まで';
+        var expiry=new Date(drawnAt);
+        expiry.setDate(expiry.getDate()+7);
+        document.getElementById('giftDate').textContent='引いた日：'+formatGiftDate(drawnAt);
+        document.getElementById('giftExpiry').textContent='有効期限：'+formatGiftDate(expiry)+'まで';
+      }
+      document.getElementById('grandPrizeCard').hidden=!isGrandPrize;
+      if(isGrandPrize){
+        document.getElementById('prizeDate').textContent='引いた日：'+formatGiftDate(drawnAt);
+        document.getElementById('prizeExpiry').textContent='有効期限：'+formatGiftDate(GRAND_PRIZE_EXPIRY)+'まで';
       }
       document.getElementById('result').className='result show';
-      incrementDrawCount();
       updateCountHint();
       // もう一度引くボタンの表示制御
       var remain=MAX_DRAWS-getDrawCount();
       var retryBtn=document.getElementById('retryBtn');
       if(remain<=0){ retryBtn.textContent='今日はここまで 🌸'; retryBtn.disabled=true; retryBtn.style.opacity='0.5'; }
       else{ retryBtn.textContent='もう一度引く（あと'+remain+'回）'; retryBtn.disabled=false; retryBtn.style.opacity='1'; }
-      drawn=true;
     },520);
   },150);
 }
@@ -622,6 +650,7 @@ function reset(){
   document.getElementById('hint').style.display='block';
   document.getElementById('result').className='result';
   document.getElementById('giftCard').style.display='none';
+  document.getElementById('grandPrizeCard').hidden=true;
 }
 
 function copyResult(){
